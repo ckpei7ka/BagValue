@@ -2,11 +2,12 @@
 
 [![CI](https://github.com/ckpei7ka/BagValue/actions/workflows/ci.yml/badge.svg)](https://github.com/ckpei7ka/BagValue/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/ckpei7ka/BagValue)](https://github.com/ckpei7ka/BagValue/releases/latest)
 
-A standalone, movable window with three numbers:
+A standalone, movable window with four numbers:
 
 1. **Carried money** — the copper on the character right now.
 2. **Vendor value** — what a vendor pays for every item in every bag (backpack, bag slots, reagent bag), stacks multiplied by their count.
 3. **Auction value** — what the auctionable items in those bags are worth according to a **configurable price source**: TSM, Auctionator, Auctinator, Auctioneer, AHDB, Wowecon, the generic `GetAuctionBuyout` API, or your own Lua function.
+4. **Junk value** — what a vendor pays for the items that carry a junk mark, read from the bag addon that puts the mark there (see [Junk value](#junk-value)).
 
 Auction value only counts items the auction house would accept: soulbound items are skipped, and stacks count for their full quantity.
 
@@ -29,13 +30,25 @@ Prefer the packaged zip from [Releases](https://github.com/ckpei7ka/BagValue/rel
 
 - The window is a standalone frame: it shows up at login, stays open while you play, and is **not** tied to the AddOns options panel — closing the game options does not close BagValue.
 - `/bagvalue` toggles the window. Drag the frame by its body to move it; the position is saved.
-- Drag any of the **four corners** to resize it diagonally. The size is saved, and the rows and labels re-flow with the frame; it can shrink to 180x110, and the text size can be fitted by hand in the settings.
+- Drag any of the **four corners** to resize it diagonally. The size is saved, and the rows and labels re-flow with the frame; it can shrink to 180x120, and the text size can be fitted by hand in the settings.
 - The **collapse button** (top right, left of the close button) rolls the window up to a title bar and back. A collapsed window remembers its expanded size.
 - The **close button** hides the window; it comes back with `/bagvalue` or at the next login. "Keep the window open (show it at login)" in the settings controls the login behaviour.
-- The **settings** hold the price source, the window style (Classic, Minimal, Compact, Parchment, Arcane), the opacity slider and a text size slider (8-20 pt, or "style default"). `/bagvalue source <id>`, `/bagvalue style <name>`, `/bagvalue opacity <percent>` and `/bagvalue fontsize <0|8-20>` do the same from the chat.
-- The header shows the last scan as "Last price update: HH:MM:SS"; it stays visible when the window is collapsed and hides itself in a very short window. Hover the title to see the item/stack/priced/bound breakdown of the last scan. The three rows are labelled Money / Vendor / Auction with a small coin icon, and the footer keeps only the Refresh button.
+- The **settings** hold the price source, the window style (Classic, Minimal, Compact, Parchment, Arcane), the opacity slider, a text size slider (8-20 pt, or "style default") and a **Show row captions** switch. `/bagvalue source <id>`, `/bagvalue style <name>`, `/bagvalue opacity <percent>`, `/bagvalue fontsize <0|8-20>` and `/bagvalue labels [on|off]` do the same from the chat.
+- The header shows the last scan as "Last price update: HH:MM:SS"; it stays visible when the window is collapsed and hides itself in a very short window. Hover the title to see the item/stack/priced/bound breakdown of the last scan plus the junk count, junk stacks and where the junk marks come from. The four rows are Money / Vendor / Auction / Junk, each with its own icon (gold coin, heap of coins, scroll, bone) so they stay distinguishable even with the captions switched off; values are flush right, captions flush left, and hovering an icon shows its name, amount and a one-line explanation. The footer keeps only the Refresh button.
 - **Refresh** re-reads the bags. The window also refreshes itself on bag changes, money changes and at the merchant.
 - Settings open from the game's AddOns options (`/bagvalue options`); "Reset window size and position" restores the default layout.
+
+### Junk value
+
+The fourth line shows what a vendor would pay for the items in the bags that carry a junk mark, in the same coin format as the other rows; how many items and stacks that is stays on the title tooltip. Forever's client has no junk API — `C_Item` and `C_Container` expose no function that reads or writes a mark, and the default bags mark nothing — so the marks always come from a bag addon. BagValue only reads them, and asks whichever addon is installed:
+
+| Installed addon | What is asked | What counts |
+| --- | --- | --- |
+| EllesmereUI Bags | `EUI_CategoryManager:IsJunk(itemID, quality)` | Grey items (except quest items) plus everything marked with its Junk Marker, minus items assigned to another category. Only asked while the marker itself is enabled. |
+| Dejunk | `DejunkApi:IsJunk(bag, slot)` | Dejunk's own filter: quality, user lists, TSM groups, ... |
+| neither | — | Poor-quality items (grey), so the value is never misleading: the tooltip says the source fell back to quality. |
+
+EllesmereUI Bags wins when both addons are installed, because that is the bags window whose junk coins the player actually sees. Marking or unmarking an item, or switching the Junk Marker off, rescans the window within a moment. Nothing in this path is a dependency: a missing or changed addon simply falls through to the next check.
 
 ### Price sources
 
@@ -78,6 +91,7 @@ No `loadstring` is used; only an already-defined global function can be called.
 | `/bagvalue style minimal` | Switch the window style |
 | `/bagvalue opacity` | Print the current window opacity |
 | `/bagvalue opacity 70` | Set the window opacity to 70% |
+| `/bagvalue labels` | Print the row-caption state; `labels off` hides the words |
 | `/bagvalue options` | Open the settings panel |
 | `/bagvalue debug` | Toggle debug output |
 | `/bagvalue reset` | Reset saved settings |
@@ -90,6 +104,7 @@ No `loadstring` is used; only an already-defined global function can be called.
 - Item data is not always loaded right after login: BagValue asks the client to load it and retries the scan a few times.
 - Realm functions can return an empty string on Forever; saved data uses a fallback key.
 - The addon targets the Mainline API family (`C_Container`, `C_Item`), with legacy fallbacks.
+- There is no client junk API; junk marks are read from EllesmereUI Bags or Dejunk (see [Junk value](#junk-value)), with poor quality as the fallback.
 
 See [`docs/FOREVER.md`](docs/FOREVER.md) for the platform checklist.
 

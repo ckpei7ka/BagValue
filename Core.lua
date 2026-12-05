@@ -8,7 +8,7 @@
 local ADDON_NAME, ns = ...
 
 ns.name = ADDON_NAME
-ns.version = "0.4.0"
+ns.version = "0.5.1"
 ns.prefix = "BAGVALUE"
 
 local DB_VERSION = 2
@@ -19,6 +19,7 @@ local DEFAULTS = {
     priceSource = "auto",
     customFunction = "",
     showOnLogin = true,
+    showLabels = true,
     collapsed = false,
     skin = "classic",
     opacity = 0.94,
@@ -147,6 +148,7 @@ frame:SetScript("OnEvent", function(_, event, arg1)
         if not ns.db or not ns.db.enabled then return end
         ns.Print(("v%s loaded · sources: %s"):format(ns.version, ns.DetectedSourceSummary()))
         ns.EnsureWindow()
+        if ns.WatchJunkChanges then ns.WatchJunkChanges() end
         if ns.db.showOnLogin then
             ns.ShowWindow()
         else
@@ -180,6 +182,7 @@ local function printHelp()
     ns.Print("/bagvalue style <id> — pick a window style")
     ns.Print("/bagvalue opacity <20-100> — set the window background opacity")
     ns.Print("/bagvalue fontsize <0|8-20> — text size (0 = keep the style size)")
+    ns.Print("/bagvalue labels — toggle the row captions")
     ns.Print("/bagvalue options — open settings")
     ns.Print("/bagvalue debug — toggle debug output")
     ns.Print("/bagvalue reset — reset settings")
@@ -277,6 +280,21 @@ SlashCmdList["BAGVALUE"] = function(message)
                 ns.Print("usage: /bagvalue fontsize <0|8-20>")
             end
         end
+    elseif command == "labels" or command == "подписи" then
+        local show = ns.GetShowLabels and ns.GetShowLabels() or true
+        if rest ~= "" then
+            local value = strtrim(rest):lower()
+            if value == "on" or value == "1" or value == "true" then
+                show = true
+            elseif value == "off" or value == "0" or value == "false" then
+                show = false
+            else
+                ns.Print("usage: /bagvalue labels [on|off]")
+                return
+            end
+            if ns.SetShowLabels then ns.SetShowLabels(show) end
+        end
+        ns.Print("row captions " .. (show and "on" or "off"))
     elseif command == "options" or command == "config" or command == "настройки" then
         ns.OpenOptions()
     elseif command == "debug" then

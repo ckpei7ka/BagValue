@@ -1,10 +1,12 @@
 -- Bag scan and totals.
 --
--- One pass over every bag slot produces all three numbers:
+-- One pass over every bag slot produces all four numbers:
 --   money   - copper the character carries right now
 --   vendor  - what a vendor pays for every item in the bags
 --   auction - what the selected price source says the auctionable items are
 --             worth (soulbound items cannot be auctioned and are skipped)
+--   junk    - how many items the bag addon marks as junk, and what a vendor
+--             would pay for those (Junk.lua decides what counts as junk)
 --
 -- Stacks are multiplied by their count, and an item whose data the client has
 -- not loaded yet is counted as pending: the client is asked for the data and
@@ -49,6 +51,16 @@ function ns.ScanBags()
     local sourceId = (ns.db and ns.db.priceSource) or "auto"
     local priceAvailable = ns.HasPriceSource(sourceId)
 
+    -- Which junk mark counts right now (EllesmereUI Bags, Dejunk, or poor
+    -- quality); see Junk.lua. The provider is asked once per scan.
+    local junkProvider, junkHandle = "quality", nil
+    if ns.JunkProvider then
+        local ok, provider, handle = pcall(ns.JunkProvider)
+        if ok then
+            junkProvider, junkHandle = provider or "quality", handle
+        end
+    end
+
     local result = {
         money = readMoney() or 0,
         vendor = 0,
@@ -59,6 +71,11 @@ function ns.ScanBags()
         pricedSlots = 0,
         unpricedSlots = 0,
         boundSlots = 0,
+        junkCount = 0,
+        junkStacks = 0,
+        junkValue = 0,
+        junkProvider = junkProvider,
+        junkSource = ns.JunkSourceLabel and ns.JunkSourceLabel(junkProvider) or "Poor quality",
         pending = 0,
         used = {},
         sourceId = sourceId,
@@ -85,6 +102,16 @@ function ns.ScanBags()
                     else
                         result.pending = result.pending + 1
                         ns.RequestItemData(info.itemID)
+                    end
+
+                    -- Junk is counted whatever its price data says: a stack the
+                    -- client has not priced yet is still marked junk.
+                    if ns.IsJunkItem and ns.IsJunkItem(info, bag, slot, junkProvider, junkHandle) then
+                        result.junkCount = result.junkCount + count
+                        result.junkStacks = result.junkStacks + 1
+                        if sell then
+                            result.junkValue = result.junkValue + sell * count
+                        end
                     end
 
                     local bound = info.isBound or info.isAccountBound

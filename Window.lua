@@ -1,4 +1,4 @@
--- The standalone window: three totals, a header line with the last price
+-- The standalone window: four totals, a header line with the last price
 -- update, a refresh button and four corner grips for diagonal resizing.
 --
 -- The look is chosen from the settings panel (five styles plus an opacity
@@ -12,7 +12,7 @@
 local _, ns = ...
 
 local DEFAULT_WIDTH, DEFAULT_HEIGHT = 320, 194
-local MIN_WIDTH, MIN_HEIGHT = 180, 110
+local MIN_WIDTH, MIN_HEIGHT = 180, 120
 local COLLAPSED_HEIGHT = 42
 local GRIP_SIZE = 16
 local DEFAULT_OPACITY = 0.94
@@ -27,12 +27,38 @@ local WHITE8 = "Interface\\Buttons\\WHITE8X8"
 
 -- Short row captions: the full wording ("carried money", "vendor value",
 -- "auction value") does not fit the default width, so each row gets a short
--- word plus a coin icon. WoW fonts have no colour emoji, so icons and words are
--- the only readable option here.
+-- word plus an icon. WoW fonts have no colour emoji, so icons and words are the
+-- only readable option here.
+--
+-- The four icons must stay distinguishable at 14 px even when the captions are
+-- switched off (see ns.SetShowLabels), so each row uses a different object:
+-- a single gold coin for money, a heap of coins for what a merchant pays, a
+-- scroll for the auction listing and a bone for the junk. Sharing one coin
+-- texture between two rows made them impossible to tell apart.
 local ROWS = {
-    { key = "money", label = "Money", icon = "Interface\\MoneyFrame\\UI-GoldIcon" },
-    { key = "vendor", label = "Vendor", icon = "Interface\\Icons\\INV_Misc_Coin_01" },
-    { key = "auction", label = "Auction", icon = "Interface\\Icons\\INV_Misc_Coin_05" },
+    {
+        key = "money", label = "Money",
+        icon = "Interface\\MoneyFrame\\UI-GoldIcon",
+        tip = "Money you carry right now",
+    },
+    {
+        key = "vendor", label = "Vendor",
+        icon = "Interface\\Icons\\INV_Misc_Coin_01",
+        tip = "What a merchant pays for everything you own",
+    },
+    {
+        key = "auction", label = "Auction",
+        icon = "Interface\\Icons\\INV_Scroll_03",
+        tip = "What the same items would fetch on the auction house",
+    },
+    -- Junk shows what a vendor would pay for the marked items, just like the
+    -- other rows: the row is a money total, not a count. How many items carry
+    -- the mark is reported on the title tooltip and on the icon tooltip.
+    {
+        key = "junk", label = "Junk",
+        icon = "Interface\\Icons\\INV_Misc_Bone_01",
+        tip = "What a merchant pays for the items marked as junk",
+    },
 }
 
 -- Five window styles. A style only changes colours, fonts, border and row
@@ -53,7 +79,7 @@ local SKINS = {
         labelColor = { 1.00, 0.96, 0.88 },
         statusColor = { 0.95, 0.75, 0.35 },
         countsColor = { 0.52, 0.52, 0.55 },
-        valueColors = { { 1.00, 0.85, 0.25 }, { 0.55, 0.85, 0.55 }, { 0.45, 0.70, 1.00 } },
+        valueColors = { { 1.00, 0.85, 0.25 }, { 0.55, 0.85, 0.55 }, { 0.45, 0.70, 1.00 }, { 0.64, 0.64, 0.68 } },
         titleFont = "GameFontNormal",
         labelFont = "GameFontNormal",
         valueFont = "GameFontHighlight",
@@ -76,7 +102,7 @@ local SKINS = {
         labelColor = { 0.85, 0.85, 0.85 },
         statusColor = { 0.95, 0.80, 0.45 },
         countsColor = { 0.48, 0.48, 0.50 },
-        valueColors = { { 0.95, 0.90, 0.70 }, { 0.65, 0.85, 0.65 }, { 0.60, 0.78, 0.95 } },
+        valueColors = { { 0.95, 0.90, 0.70 }, { 0.65, 0.85, 0.65 }, { 0.60, 0.78, 0.95 }, { 0.64, 0.64, 0.66 } },
         titleFont = "GameFontNormal",
         labelFont = "GameFontNormalSmall",
         valueFont = "GameFontHighlight",
@@ -99,7 +125,7 @@ local SKINS = {
         labelColor = { 0.90, 0.90, 0.88 },
         statusColor = { 0.95, 0.75, 0.35 },
         countsColor = { 0.45, 0.45, 0.48 },
-        valueColors = { { 1.00, 0.85, 0.30 }, { 0.60, 0.85, 0.60 }, { 0.55, 0.75, 1.00 } },
+        valueColors = { { 1.00, 0.85, 0.30 }, { 0.60, 0.85, 0.60 }, { 0.55, 0.75, 1.00 }, { 0.62, 0.62, 0.64 } },
         titleFont = "GameFontNormalSmall",
         labelFont = "GameFontNormalSmall",
         valueFont = "GameFontHighlightSmall",
@@ -122,7 +148,7 @@ local SKINS = {
         labelColor = { 0.26, 0.18, 0.08 },
         statusColor = { 0.55, 0.22, 0.05 },
         countsColor = { 0.38, 0.30, 0.20 },
-        valueColors = { { 0.45, 0.30, 0.00 }, { 0.10, 0.38, 0.12 }, { 0.10, 0.22, 0.52 } },
+        valueColors = { { 0.45, 0.30, 0.00 }, { 0.10, 0.38, 0.12 }, { 0.10, 0.22, 0.52 }, { 0.30, 0.28, 0.24 } },
         titleFont = "GameFontNormal",
         labelFont = "GameFontNormal",
         valueFont = "GameFontHighlight",
@@ -145,7 +171,7 @@ local SKINS = {
         labelColor = { 0.88, 0.88, 0.98 },
         statusColor = { 0.95, 0.70, 0.95 },
         countsColor = { 0.50, 0.55, 0.72 },
-        valueColors = { { 1.00, 0.86, 0.35 }, { 0.45, 1.00, 0.75 }, { 1.00, 0.55, 0.95 } },
+        valueColors = { { 1.00, 0.86, 0.35 }, { 0.45, 1.00, 0.75 }, { 1.00, 0.55, 0.95 }, { 0.66, 0.62, 0.78 } },
         titleFont = "GameFontNormal",
         labelFont = "GameFontNormal",
         valueFont = "GameFontHighlight",
@@ -207,7 +233,7 @@ end
 
 -- Text size. 0 keeps the per-style font sizes; any value in MIN_FONT..MAX_FONT
 -- overrides them for every style, so the player can shrink the text until the
--- three rows fit a small window.
+-- rows fit a small window.
 local MIN_FONT, MAX_FONT, DEFAULT_FONT = 8, 20, 12
 
 function ns.GetFontSize()
@@ -339,7 +365,7 @@ layoutFrame = function(frame)
     local footer = 40
     local available = height - rowsTop - footer
     if available < 42 then available = 42 end
-    local step = math.floor(available / 3)
+    local step = math.floor(available / math.max(1, #frame.rows))
     if step > skin.rowHeight then step = skin.rowHeight end
     if step < 14 then step = 14 end
 
@@ -402,7 +428,8 @@ local function applySkin(frame)
             setFont(row.label, skin.labelFont)
             setTextColor(row.label, skin.labelColor)
             setFont(row.value, skin.valueFont)
-            setTextColor(row.value, skin.valueColors[index])
+            local color = skin.valueColors[index] or skin.valueColors[#skin.valueColors]
+            setTextColor(row.value, color)
         end
     end
     layoutFrame(frame)
@@ -611,7 +638,61 @@ local function bagDetail(result)
     if (result.pending or 0) > 0 then
         lines[#lines + 1] = ("Item data still loading: %d"):format(result.pending)
     end
+    local junkCount = result.junkCount or 0
+    local source = result.junkSource or "poor quality"
+    if junkCount > 0 then
+        local junk = ("Junk marked: %d in %d stacks"):format(junkCount, result.junkStacks or 0)
+        if (result.junkValue or 0) > 0 then
+            junk = junk .. (" · vendor pays %s"):format(ns.MoneyString(result.junkValue))
+        end
+        lines[#lines + 1] = junk .. (" · %s"):format(source)
+    else
+        lines[#lines + 1] = ("Junk marked: none · %s"):format(source)
+    end
     return table.concat(lines, "\n")
+end
+
+-- Row captions and row tooltips ----------------------------------------------
+
+-- The caption can be switched off in the settings panel: the icon stays, and
+-- the tooltip below always names the row, so the compact layout loses nothing.
+local function rowCaption(spec)
+    local icon = ("|T%s:%d:%d|t"):format(spec.icon, ICON_SIZE, ICON_SIZE)
+    if ns.db and ns.db.showLabels == false then return icon end
+    return icon .. " " .. spec.label
+end
+
+local function rowAmount(result, key)
+    if not result then return "—" end
+    if key == "money" then return ns.MoneyString(result.money or 0) end
+    if key == "vendor" then return ns.MoneyString(result.vendor or 0) end
+    if key == "auction" then
+        if result.auction == nil then return "no price yet" end
+        return ns.MoneyString(result.auction)
+    end
+    if key == "junk" then
+        if (result.junkCount or 0) <= 0 then return "nothing marked" end
+        return ns.MoneyString(result.junkValue or 0)
+    end
+    return "—"
+end
+
+-- Hovering the icon explains the row and repeats its amount; without the
+-- captions this is the only text that tells the four rows apart.
+local function showRowTooltip(frame, spec, anchor)
+    if type(GameTooltip) ~= "table" then return end
+    local result = frame.lastResult
+    GameTooltip:SetOwner(anchor, "ANCHOR_RIGHT")
+    GameTooltip:SetText(("%s: %s"):format(spec.label, rowAmount(result, spec.key)), 1, 1, 1)
+    GameTooltip:AddLine(spec.tip, 0.85, 0.85, 0.85, true)
+    if spec.key == "junk" and result and (result.junkCount or 0) > 0 then
+        GameTooltip:AddLine(("%d items in %d stacks · %s"):format(
+            result.junkCount or 0, result.junkStacks or 0,
+            result.junkSource or "poor quality"), 0.6, 0.6, 0.6)
+    elseif spec.key == "auction" and result and result.auction == nil then
+        GameTooltip:AddLine("No auction prices — scan the auction house first", 0.6, 0.6, 0.6)
+    end
+    GameTooltip:Show()
 end
 
 local function createWindow()
@@ -697,8 +778,35 @@ local function createWindow()
         local spec = ROWS[index]
         local label = frame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
         label:SetPoint("TOPLEFT", 14, -46 - (index - 1) * 22)
-        label:SetText(("|T%s:%d:%d|t %s"):format(spec.icon, ICON_SIZE, ICON_SIZE, spec.label))
+        -- A FontString is centred inside its box by default; the label box is
+        -- 40% of the window wide, so without this the captions drift towards
+        -- the middle instead of sitting on the left edge.
+        label:SetJustifyH("LEFT")
+        if type(label.SetWordWrap) == "function" then label:SetWordWrap(false) end
+        label:SetText(rowCaption(spec))
         content[#content + 1] = label
+
+        -- The icon is a mouse target of its own: with the captions switched off
+        -- the hover tooltip is what names the row and explains the amount.
+        local icon = CreateFrame("Frame", nil, frame)
+        icon:SetPoint("TOPLEFT", label, "TOPLEFT", 0, 0)
+        icon:SetSize(ICON_SIZE + 6, ICON_SIZE + 6)
+        icon:EnableMouse(true)
+        -- The hotspot sits inside the window's drag area, so it forwards drags
+        -- instead of swallowing them.
+        icon:RegisterForDrag("LeftButton")
+        icon:SetScript("OnDragStart", function() frame:StartMoving() end)
+        icon:SetScript("OnDragStop", function()
+            frame:StopMovingOrSizing()
+            saveLayout(frame)
+        end)
+        icon:SetScript("OnEnter", function(self)
+            showRowTooltip(frame, spec, self)
+        end)
+        icon:SetScript("OnLeave", function()
+            if type(GameTooltip) == "table" then GameTooltip:Hide() end
+        end)
+        content[#content + 1] = icon
 
         local value = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
         value:SetPoint("TOPRIGHT", -14, -45 - (index - 1) * 22)
@@ -707,9 +815,16 @@ local function createWindow()
         value:SetText("—")
         content[#content + 1] = value
 
-        rows[index] = { label = label, value = value }
+        rows[index] = { label = label, value = value, spec = spec, icon = icon }
     end
     frame.rows = rows
+
+    -- Re-prints the captions after the setting changed.
+    function frame.applyRowLabels()
+        for index = 1, #rows do
+            rows[index].label:SetText(rowCaption(rows[index].spec))
+        end
+    end
 
     -- Warning line: only visible when the auction side cannot be computed.
     local status = frame:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
@@ -739,6 +854,7 @@ local function createWindow()
     frame.expandedHeight = DEFAULT_HEIGHT
     frame.status = status
     frame.refresh = refresh
+    frame.lastStamp = "—"
 
     local function update(result)
         if not result then return end
@@ -754,6 +870,17 @@ local function createWindow()
         else
             rows[3].value:SetText("—")
             rows[3].value:SetTextColor(0.55, 0.55, 0.55)
+        end
+
+        -- Junk is the vendor value of the marked items, in the same money
+        -- format as the other rows; a dash means nothing is marked as junk.
+        local junkColor = skin.valueColors[4] or { 0.62, 0.62, 0.64 }
+        if (result.junkCount or 0) > 0 then
+            rows[4].value:SetText(ns.MoneyString(result.junkValue or 0))
+            rows[4].value:SetTextColor(junkColor[1], junkColor[2], junkColor[3])
+        else
+            rows[4].value:SetText("—")
+            rows[4].value:SetTextColor(0.55, 0.55, 0.55)
         end
 
         frame.lastStamp = result.stamp or "—"
@@ -856,6 +983,23 @@ function ns.SetFontSize(value)
     end
     if ns.onFontSizeChanged then ns.onFontSizeChanged(size) end
     return size
+end
+
+-- Whether the four rows print "Money"/"Vendor"/"Auction"/"Junk" next to the
+-- icons. Off keeps just the icons and the hover tooltips (the compact layout).
+function ns.SetShowLabels(show)
+    if not ns.db then return false end
+    ns.db.showLabels = show and true or false
+    if ns.window then
+        if ns.window.applyRowLabels then ns.window.applyRowLabels() end
+        if ns.window.update and ns.window.lastResult then ns.window.update(ns.window.lastResult) end
+    end
+    if ns.onShowLabelsChanged then ns.onShowLabelsChanged(ns.db.showLabels) end
+    return ns.db.showLabels
+end
+
+function ns.GetShowLabels()
+    return not (ns.db and ns.db.showLabels == false)
 end
 
 local function currentValueFontSize()

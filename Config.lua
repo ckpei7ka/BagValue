@@ -39,8 +39,16 @@ local function buildPanel()
         end
     end)
 
+    local showLabels = CreateFrame("CheckButton", nil, panel, "InterfaceOptionsCheckButtonTemplate")
+    showLabels:SetPoint("TOPLEFT", showOnLogin, "BOTTOMLEFT", 0, -6)
+    showLabels.Text:SetText("Show row captions (Money / Vendor / Auction / Junk)")
+    showLabels:SetChecked(ns.GetShowLabels and ns.GetShowLabels() or true)
+    showLabels:SetScript("OnClick", function(self)
+        if ns.SetShowLabels then ns.SetShowLabels(self:GetChecked() and true or false) end
+    end)
+
     local appearanceLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-    appearanceLabel:SetPoint("TOPLEFT", showOnLogin, "BOTTOMLEFT", 0, -18)
+    appearanceLabel:SetPoint("TOPLEFT", showLabels, "BOTTOMLEFT", 0, -18)
     appearanceLabel:SetText("Window style")
 
     local skinButtons = {}

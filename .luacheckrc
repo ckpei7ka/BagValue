@@ -34,6 +34,12 @@ read_globals = {
     "strtrim",
     "wipe",
     "issecretvalue",
+    "hooksecurefunc",
+
+    -- Bag addons that mark junk. Both are probed at runtime (Junk.lua) and are
+    -- never dependencies: the addon reads their marks, it never writes one.
+    "EUI_CategoryManager",
+    "DejunkApi",
 
     -- Optional auction-price addons. They are probed at runtime and are never
     -- hard dependencies, but the names are still globals.

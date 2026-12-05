@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.5.1] - 2026-12-05
+
+### Added
+
+- Every row icon is now its own object: a gold coin for money, a heap of coins for the vendor value, a scroll for the auction value and a bone for junk. Vendor and junk shared one coin texture before and were impossible to tell apart at 14 px.
+- Hovering a row icon shows a small tooltip with the row name, its current amount and a one-line explanation; the junk tooltip also names the marking source and the item/stack count.
+- **Show row captions** in the settings panel, plus `/bagvalue labels [on|off]` in chat: switching the words off leaves the four icons, the amounts and the icon tooltips, so the window carries no repeated labels.
+
+### Changed
+
+- With the captions off the label column is icon-only; the icon hotspots forward window drags so the frame can still be moved by grabbing the left edge.
+
+## [0.5.0] - 2026-12-05
+
+### Added
+
+- A fourth line, **Junk**, showing what a vendor pays for the items in the bags that carry a junk mark. The client has no junk API, so the marks read from the bag addon: **EllesmereUI Bags** (`EUI_CategoryManager:IsJunk`) first, **Dejunk** (`DejunkApi:IsJunk`) second. With neither installed, poor-quality items are used and the tooltip says why.
+- The title tooltip now also reports how many items and stacks the junk value covers, plus which of the two sources the marks came from.
+- Marking or unmarking an item rescans the window immediately.
+- Row colours for every style got a fourth entry for the Junk value.
+
+### Changed
+
+- The window is 320x194 with four rows now; the minimum height grew from 110 to 120 px so the fourth row fits at the smallest size, and row spacing is computed from the number of rows instead of a hardcoded three.
+- Row captions sit flush on the left edge (FontStrings were centred inside their label box before) while values stay flush right.
+
 ## [0.4.0] - 2026-11-26
 
 ### Added
